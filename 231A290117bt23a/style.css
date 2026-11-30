@@ -1,0 +1,71 @@
+/* Khai báo biến màu ở phần tử gốc (:root) để dùng lại nhiều nơi */
+:root {
+  box-sizing: border-box;                         /* width tính cả padding và viền */
+  padding-top: env(safe-area-inset-top, 0px);     /* chừa chỗ cho tai thỏ trên điện thoại */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #f4f6fb;      /* màu nền trang */
+  --text: #1b2333;    /* màu chữ */
+  --arena: #dbe7ff;   /* màu nền mặc định của khu vực chơi */
+  --border: #4a6cf7;  /* màu viền arena */
+  --target: #e8453c;  /* màu mục tiêu */
+}
+/* Chế độ tối của thiết bị: đổi giá trị các biến (không bắt buộc) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #151a26; --text: #e8ecf5; --arena: #243050; --border: #7f98ff; --target: #ff6a5f; }
+}
+:root[data-theme="dark"] { --bg: #151a26; --text: #e8ecf5; --arena: #243050; --border: #7f98ff; --target: #ff6a5f; }
+
+body {
+  margin: 0;                       /* bỏ lề mặc định của trình duyệt */
+  padding: 16px;                   /* cách mép trang 16px */
+  background: var(--bg);           /* lấy màu nền từ biến --bg */
+  color: var(--text);              /* lấy màu chữ từ biến --text */
+  font-family: system-ui, "Segoe UI", Arial, sans-serif; /* phông chính, có phông thay thế */
+  text-align: center;              /* canh giữa nội dung */
+}
+h1 { font-size: 1.4rem; margin: 8px 0 12px; }  /* cỡ chữ và khoảng cách của tiêu đề */
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; } /* hàng điều khiển: xếp ngang, tự xuống dòng, canh giữa */
+select { padding: 8px; font-size: 1rem; }       /* ô chọn thời gian */
+button {
+  padding: 10px 18px;              /* khoảng đệm trong nút */
+  font-size: 1rem;                 /* cỡ chữ nút */
+  border: 0;                       /* bỏ viền nút */
+  border-radius: 6px;              /* bo góc */
+  background: #4a6cf7;             /* nền xanh */
+  color: #fff;                     /* chữ trắng */
+  cursor: pointer;                 /* con trỏ bàn tay khi rê chuột */
+}
+button:disabled { opacity: .5; cursor: not-allowed; } /* nút bị khóa: mờ đi, con trỏ cấm */
+
+#playerInfo { min-height: 1.4em; font-weight: 700; margin: 10px 0 0; } /* chỗ hiện mã SV, giữ sẵn chiều cao */
+.info { display: flex; gap: 24px; justify-content: center; font-size: 1.15rem; margin: 10px 0; } /* điểm và thời gian nằm ngang */
+
+.scroll { overflow-x: auto; }      /* màn hình hẹp thì cuộn ngang, không vỡ giao diện */
+.wrap { position: relative; width: 600px; height: 400px; margin: 0 auto; } /* khung cha giữ chỗ cho arena, canh giữa */
+#arena {
+  position: absolute;              /* định vị tuyệt đối theo yêu cầu đề */
+  top: 0; left: 0;                 /* bắt đầu từ góc trên trái của .wrap */
+  width: 600px; height: 400px;     /* kích thước 600x400 */
+  background: var(--arena);        /* màu nền (JS sẽ ghi đè khi đổi màu) */
+  border: 3px solid var(--border); /* viền */
+  box-sizing: border-box;          /* viền nằm trong kích thước 600x400 */
+  overflow: hidden;                /* cắt phần tràn ra ngoài */
+  border-radius: 8px;              /* bo góc */
+}
+#target {
+  position: absolute;              /* để đặt chỗ bằng top và left bên trong arena */
+  width: 40px; height: 40px;       /* kích thước mục tiêu */
+  border-radius: 50%;              /* biến hình vuông thành hình tròn */
+  background: var(--target);       /* màu đỏ */
+  cursor: pointer;                 /* con trỏ bàn tay */
+  display: none;                   /* ẩn lúc chưa chơi */
+}
+#msg {
+  position: absolute; inset: 0;    /* phủ kín toàn bộ arena */
+  display: none;                   /* ẩn cho tới khi hết giờ */
+  align-items: center; justify-content: center; /* canh chữ giữa theo cả hai chiều */
+  font-size: 1.6rem; font-weight: 700;          /* chữ to, đậm */
+  background: rgba(0,0,0,.45);     /* lớp đen mờ che arena = khóa thao tác */
+  color: #fff;                     /* chữ trắng */
+}
