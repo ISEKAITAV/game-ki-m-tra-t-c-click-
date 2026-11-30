@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bài tập 23 - Game kiểm tra tốc độ</title>
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #f4f6fb; --text: #1b2333; --arena: #dbe7ff; --border: #4a6cf7; --target: #e8453c; --btn: #4a6cf7; --btn-text: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #151a26; --text: #e8ecf5; --arena: #243050; --border: #7f98ff; --target: #ff6a5f; --btn: #7f98ff; --btn-text: #101524; }
+}
+:root[data-theme="dark"] { --bg: #151a26; --text: #e8ecf5; --arena: #243050; --border: #7f98ff; --target: #ff6a5f; --btn: #7f98ff; --btn-text: #101524; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font-family: system-ui, "Segoe UI", Arial, sans-serif; text-align: center; }
+h1 { font-size: 1.4rem; margin: 8px 0 12px; }
+.info { display: flex; gap: 24px; justify-content: center; font-size: 1.15rem; margin-bottom: 12px; }
+.scroll { overflow-x: auto; }
+.wrap { position: relative; width: 600px; height: 400px; margin: 0 auto; }
+#arena { position: absolute; top: 0; left: 0; width: 600px; height: 400px; background: var(--arena); border: 3px solid var(--border); box-sizing: border-box; overflow: hidden; border-radius: 8px; }
+#target { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: var(--target); cursor: pointer; display: none; box-shadow: 0 0 0 4px rgba(255,255,255,.5); }
+#msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700; background: rgba(0,0,0,.45); color: #fff; }
+button { margin-top: 14px; padding: 10px 24px; font-size: 1rem; border: 0; border-radius: 6px; background: var(--btn); color: var(--btn-text); cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<h1>Game kiểm tra tốc độ</h1>
+<div class="info">
+  <div>Điểm: <b id="score">0</b></div>
+  <div>Thời gian: <b id="time">30</b>s</div>
+</div>
+<div class="scroll">
+  <div class="wrap">
+    <div id="arena">
+      <div id="target"></div>
+      <div id="msg"></div>
+    </div>
+  </div>
+</div>
+<button id="startBtn">Bắt đầu trò chơi</button>
+
+<script>
+var DURATION = 30, SIZE = 40;
+var arena = document.getElementById('arena');
+var target = document.getElementById('target');
+var msg = document.getElementById('msg');
+var scoreEl = document.getElementById('score');
+var timeEl = document.getElementById('time');
+var btn = document.getElementById('startBtn');
+var score = 0, time = DURATION, running = false, countdown = null, mover = null;
+
+function moveTarget() {
+  var maxLeft = arena.clientWidth - SIZE;
+  var maxTop = arena.clientHeight - SIZE;
+  target.style.left = Math.floor(Math.random() * maxLeft) + 'px';
+  target.style.top = Math.floor(Math.random() * maxTop) + 'px';
+}
+
+function startMover() {
+  clearInterval(mover);
+  mover = setInterval(moveTarget, 1000);
+}
+
+function startGame() {
+  score = 0; time = DURATION; running = true;
+  scoreEl.textContent = score; timeEl.textContent = time;
+  msg.style.display = 'none';
+  btn.disabled = true;
+  target.style.display = 'block';
+  moveTarget();
+  startMover();
+  countdown = setInterval(function () {
+    time--;
+    timeEl.textContent = time;
+    if (time <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  running = false;
+  clearInterval(countdown);
+  clearInterval(mover);
+  target.style.display = 'none';
+  msg.textContent = 'Hết giờ! Tổng điểm: ' + score;
+  msg.style.display = 'flex';
+  btn.disabled = false;
+  btn.textContent = 'Chơi lại';
+}
+
+target.addEventListener('click', function (e) {
+  e.stopPropagation();
+  if (!running) return;
+  score++;
+  scoreEl.textContent = score;
+  moveTarget();
+  startMover();
+});
+
+btn.addEventListener('click', startGame);
+</script>
+</body>
+</html>
