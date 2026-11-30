@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bài tập 26 - Game kiểm tra tốc độ</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f6fb;--text:#1b2333;--arena:#dbe7ff;--border:#4a6cf7;--target:#e8453c;--card:#fff;--line:#d5dcf0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151a26;--text:#e8ecf5;--arena:#243050;--border:#7f98ff;--target:#ff6a5f;--card:#1e2536;--line:#33405f}}
+:root[data-theme="dark"]{--bg:#151a26;--text:#e8ecf5;--arena:#243050;--border:#7f98ff;--target:#ff6a5f;--card:#1e2536;--line:#33405f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Arial,sans-serif;text-align:center}
+h1{font-size:1.4rem;margin:8px 0 12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+input,select{padding:8px;font-size:1rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)}
+input{width:150px}
+button{padding:10px 16px;font-size:1rem;border:0;border-radius:6px;background:#4a6cf7;color:#fff;cursor:pointer}
+button.small{padding:6px 12px;font-size:.85rem;background:#7a869f}
+button:disabled{opacity:.5;cursor:not-allowed}
+#playerInfo{min-height:1.4em;font-weight:700;margin:10px 0 0}
+.info{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;font-size:1.1rem;margin:10px 0 4px}
+#hint{min-height:1.3em;margin:0 0 10px;font-size:.95rem}
+.scroll{overflow-x:auto}
+.wrap{position:relative;width:600px;height:400px;margin:0 auto}
+#arena{position:absolute;top:0;left:0;width:600px;height:400px;background:var(--arena);border:3px solid var(--border);box-sizing:border-box;overflow:hidden;border-radius:8px}
+#target{position:absolute;width:40px;height:40px;border-radius:50%;background:var(--target);cursor:pointer;display:none;box-shadow:0 0 0 4px rgba(255,255,255,.5)}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;background:rgba(0,0,0,.5);color:#fff;padding:12px}
+.board{max-width:420px;margin:20px auto 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+.board h2{font-size:1.1rem;margin:0 0 8px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:6px;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<h1>Game kiểm tra tốc độ</h1>
+<div class="controls">
+  <input id="nameInput" placeholder="Tên người chơi" maxlength="20">
+  <select id="timeSelect">
+    <option value="20">20 giây</option>
+    <option value="30" selected>30 giây</option>
+    <option value="45">45 giây</option>
+    <option value="60">60 giây</option>
+  </select>
+  <button id="startBtn">Bắt đầu trò chơi</button>
+  <button id="colorBtn">Đổi màu nền</button>
+  <button id="playerBtn">Người chơi</button>
+</div>
+<p id="playerInfo"></p>
+<div class="info">
+  <div>Điểm: <b id="score">0</b></div>
+  <div>Level: <b id="level">1</b></div>
+  <div>Còn lại: <b id="time">0</b>s</div>
+</div>
+<p id="hint"></p>
+<div class="scroll"><div class="wrap"><div id="arena"><div id="target"></div><div id="msg"></div></div></div></div>
+<div class="board">
+  <h2>Top 5 người chơi tốt nhất</h2>
+  <table><thead><tr><th>#</th><th>Tên</th><th>Điểm</th><th>Level</th></tr></thead><tbody id="topBody"></tbody></table>
+  <button id="clearBtn" class="small">Xóa bảng</button>
+</div>
+<script>
+var MA_SV = "MÃ SV CỦA BẠN";   // THAY bằng mã sinh viên của bạn
+var SIZE = 40, KEY = 'bt26_top5';
+// 3 level: interval = ms giữa 2 lần mục tiêu đổi chỗ (nhỏ = nhanh), max = điểm tối đa của level
+var LEVELS = [{interval:1500,max:12},{interval:1000,max:15},{interval:600,max:18}];
+var $ = function (id) { return document.getElementById(id); };
+var arena=$('arena'), target=$('target'), msg=$('msg'), scoreEl=$('score'), levelEl=$('level'), timeEl=$('time'), hint=$('hint');
+var startBtn=$('startBtn'), timeSelect=$('timeSelect'), nameInput=$('nameInput'), topBody=$('topBody');
+var score=0, levelScore=0, level=0, time=0, running=false, countdown=null, mover=null;
+
+function need(l){ return Math.floor(LEVELS[l].max*2/3)+1; }   // số điểm tối thiểu để vượt 2/3 max
+function showLevel(note){
+  levelEl.textContent = level+1;
+  hint.textContent = note || (level<2 ? 'Level '+(level+1)+': đạt '+need(level)+' điểm (hơn 2/3 của '+LEVELS[level].max+') để lên Level '+(level+2)
+                                    : 'Level cao nhất - tốc độ nhanh, cố lên!');
+}
+function moveTarget(){
+  target.style.left = Math.floor(Math.random()*(arena.clientWidth-SIZE))+'px';
+  target.style.top  = Math.floor(Math.random()*(arena.clientHeight-SIZE))+'px';
+}
+function startMover(){ clearInterval(mover); mover = setInterval(moveTarget, LEVELS[level].interval); }
+
+function startGame(){
+  score=0; levelScore=0; level=0; running=true;
+  time = Number(timeSelect.value);
+  scoreEl.textContent=score; timeEl.textContent=time; showLevel();
+  msg.style.display='none';
+  startBtn.disabled=true; timeSelect.disabled=true; nameInput.disabled=true;
+  target.style.display='block'; moveTarget(); startMover();
+  countdown = setInterval(function(){ time--; timeEl.textContent=time; if(time<=0) endGame(); },1000);
+}
+function endGame(){
+  running=false; clearInterval(countdown); clearInterval(mover);
+  target.style.display='none';
+  msg.textContent='Hết giờ! Tổng điểm: '+score+' (Level '+(level+1)+')';
+  msg.style.display='flex';
+  startBtn.disabled=false; timeSelect.disabled=false; nameInput.disabled=false;
+  startBtn.textContent='Chơi lại';
+  saveRecord();
+}
+target.addEventListener('click', function(){
+  if(!running) return;
+  score++; levelScore++; scoreEl.textContent=score;
+  if(level<2 && levelScore>LEVELS[level].max*2/3){   // vượt 2/3 điểm max của level -> lên level
+    level++; levelScore=0; showLevel('Lên Level '+(level+1)+'! Mục tiêu nhanh hơn rồi.');
+  }
+  moveTarget(); startMover();
+});
+startBtn.addEventListener('click', startGame);
+$('colorBtn').addEventListener('click', function(){
+  arena.style.backgroundColor='hsl('+Math.floor(Math.random()*360)+', 70%, 85%)';
+});
+$('playerBtn').addEventListener('click', function(){ $('playerInfo').textContent='Mã sinh viên: '+MA_SV; });
+
+// ---- Top 5 (lưu trong localStorage của trình duyệt) ----
+function getTop(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch(e){ return []; } }
+function setTop(list){ try{ localStorage.setItem(KEY, JSON.stringify(list)); }catch(e){} }
+function saveRecord(){
+  var list = getTop();
+  list.push({name: nameInput.value.trim()||'Ẩn danh', score:score, level:level+1});
+  list.sort(function(a,b){ return b.score-a.score; });
+  setTop(list.slice(0,5)); renderTop(list.slice(0,5));
+}
+function renderTop(list){
+  topBody.textContent='';
+  if(!list.length){ var r=topBody.insertRow(); var c=r.insertCell(); c.colSpan=4; c.textContent='Chưa có dữ liệu'; return; }
+  list.forEach(function(p,i){
+    var r=topBody.insertRow();
+    [i+1,p.name,p.score,p.level].forEach(function(v){ r.insertCell().textContent=v; });
+  });
+}
+$('clearBtn').addEventListener('click', function(){ setTop([]); renderTop([]); });
+renderTop(getTop().slice(0,5)); showLevel();
+</script>
+</body>
+</html>

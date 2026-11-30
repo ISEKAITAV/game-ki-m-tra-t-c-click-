@@ -1,0 +1,8 @@
+body{margin:0;background:#f4f6fb;color:#1b2333;font-family:system-ui,"Segoe UI",Arial,sans-serif;line-height:1.6}
+nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:#4a6cf7;padding:10px}
+nav a{color:#fff;text-decoration:none;padding:6px 12px;border-radius:6px}
+nav a:hover{background:rgba(255,255,255,.25)}
+main{max-width:720px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border-radius:10px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.center{text-align:center}
+.avatar{width:160px;height:160px;border-radius:50%;object-fit:cover;background:#cbd5ff;display:block;margin:0 auto 12px}
